@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+pytest-of-*/
+.coverage
+.venv/
+tmp*cert.pem
+dist/
+build/
+
+# Generated or licensed research data
+data/**/*.parquet
+data/**/*.feather
+data/**/*.pkl
+data/raw/
+!data/sample/*.csv
+
+# Generated experiment artifacts
+reports/*.csv
+reports/*.html
+reports/*.png
+reports/*.json
