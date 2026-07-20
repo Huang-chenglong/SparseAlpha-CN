@@ -44,4 +44,3 @@ def test_esg_constraint_is_enforced():
         minimum_esg=3.2,
     )
     assert float(result.weights @ esg) >= 3.2 - 1e-6
-

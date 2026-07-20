@@ -85,4 +85,3 @@ def fit_cross_sectional_model(
         validation_rank_ic=best[0],
         parameters={"model": name, **best[2]},
     )
-

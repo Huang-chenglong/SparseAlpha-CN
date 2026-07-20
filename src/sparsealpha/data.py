@@ -17,7 +17,6 @@ REQUIRED_PRICE_COLUMNS = {
     "amount",
     "industry",
     "esg_score",
-    "market_cap",
 }
 
 
@@ -29,6 +28,15 @@ def load_prices(path: str | Path) -> pd.DataFrame:
     frame = frame.copy()
     frame["date"] = pd.to_datetime(frame["date"])
     frame["asset"] = frame["asset"].astype(str)
+    defaults = {
+        "market_cap": np.nan,
+        "is_member": True,
+        "tradestatus": 1,
+        "is_st": 0,
+    }
+    for column, default in defaults.items():
+        if column not in frame:
+            frame[column] = default
     frame = frame.sort_values(["asset", "date"]).reset_index(drop=True)
     if frame.duplicated(["date", "asset"]).any():
         raise ValueError("Price data contains duplicate date/asset rows.")
@@ -96,10 +104,12 @@ def generate_synthetic_prices(
             "amount": amount.reshape(-1),
             "esg_score": esg.reshape(-1),
             "market_cap": market_cap.reshape(-1),
+            "is_member": True,
+            "tradestatus": 1,
+            "is_st": 0,
         }
     )
     output = Path(path)
     output.parent.mkdir(parents=True, exist_ok=True)
     frame.to_parquet(output, index=False)
     return frame.sort_values(["asset", "date"]).reset_index(drop=True)
-

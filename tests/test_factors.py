@@ -25,4 +25,3 @@ def test_label_uses_future_but_factor_does_not(tmp_path):
     frame = compute_daily_factors(prices)
     assert frame["label"].notna().any()
     assert frame.groupby("asset").tail(21)["label"].isna().all()
-

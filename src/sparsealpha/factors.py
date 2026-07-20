@@ -46,19 +46,31 @@ def compute_daily_factors(prices: pd.DataFrame) -> pd.DataFrame:
     volume_20 = _rolling(frame.groupby("asset")["volume"], 20, "mean")
     frame["volume_surprise"] = volume_5 / volume_20.replace(0.0, np.nan) - 1.0
 
-    frame["esg_level"] = frame.groupby(["date", "industry"])["esg_score"].rank(pct=True)
+    eligible = (
+        frame["is_member"].fillna(False).astype(bool)
+        & frame["tradestatus"].fillna(0).eq(1)
+        & frame["is_st"].fillna(1).eq(0)
+    )
+    eligible_esg = frame["esg_score"].where(eligible)
+    frame["esg_level"] = eligible_esg.groupby([frame["date"], frame["industry"]]).rank(pct=True)
     frame["esg_change_252"] = frame["esg_score"] - grouped["esg_score"].shift(252)
     frame["log_market_cap"] = np.log(frame["market_cap"].clip(lower=1.0))
 
     frame["future_return_20"] = (
         grouped["open"].shift(-21) / grouped["open"].shift(-1) - 1.0
     )
-    frame["benchmark_future_return_20"] = frame.groupby("date")["future_return_20"].transform("mean")
+    eligible_future_return = frame["future_return_20"].where(eligible)
+    frame["benchmark_future_return_20"] = eligible_future_return.groupby(frame["date"]).transform("mean")
     frame["label"] = frame["future_return_20"] - frame["benchmark_future_return_20"]
     return frame.drop(columns=["negative_ret", "illiquidity"])
 
 
-def month_end_panel(daily: pd.DataFrame) -> pd.DataFrame:
+def month_end_panel(
+    daily: pd.DataFrame,
+    *,
+    neutralize_size: bool = True,
+    neutralize_industry: bool = True,
+) -> pd.DataFrame:
     dates = (
         daily[["date"]]
         .assign(month=daily["date"].dt.to_period("M"))
@@ -66,7 +78,16 @@ def month_end_panel(daily: pd.DataFrame) -> pd.DataFrame:
         .max()
     )
     panel = daily[daily["date"].isin(dates.to_numpy())].copy()
-    return neutralize_factors(panel)
+    panel = panel[
+        panel["is_member"].fillna(False).astype(bool)
+        & panel["tradestatus"].fillna(0).eq(1)
+        & panel["is_st"].fillna(1).eq(0)
+    ]
+    return neutralize_factors(
+        panel,
+        neutralize_size=neutralize_size,
+        neutralize_industry=neutralize_industry,
+    )
 
 
 def _mad_winsorize(values: pd.Series, scale: float = 3.0) -> pd.Series:
@@ -78,22 +99,25 @@ def _mad_winsorize(values: pd.Series, scale: float = 3.0) -> pd.Series:
     return values.clip(median - scale * robust_sigma, median + scale * robust_sigma)
 
 
-def neutralize_factors(panel: pd.DataFrame) -> pd.DataFrame:
+def neutralize_factors(
+    panel: pd.DataFrame,
+    *,
+    neutralize_size: bool = True,
+    neutralize_industry: bool = True,
+) -> pd.DataFrame:
     """Winsorize, size/industry neutralize, and z-score each monthly cross-section."""
     output: list[pd.DataFrame] = []
     for _, cross_section in panel.groupby("date", sort=True):
         cross_section = cross_section.copy()
-        industry = pd.get_dummies(cross_section["industry"], drop_first=True, dtype=float)
-        size = cross_section["log_market_cap"].fillna(cross_section["log_market_cap"].median())
-        size_std = float(size.std(ddof=0))
-        size = (size - size.mean()) / size_std if size_std > 1e-12 else size * 0.0
-        design = np.column_stack(
-            [
-                np.ones(len(cross_section)),
-                size,
-                industry.to_numpy(),
-            ]
-        )
+        controls: list[np.ndarray] = [np.ones(len(cross_section))]
+        if neutralize_size and cross_section["log_market_cap"].notna().any():
+            size = cross_section["log_market_cap"].fillna(cross_section["log_market_cap"].median())
+            size_std = float(size.std(ddof=0))
+            controls.append(((size - size.mean()) / size_std if size_std > 1e-12 else size * 0.0).to_numpy())
+        if neutralize_industry:
+            industry = pd.get_dummies(cross_section["industry"], drop_first=True, dtype=float)
+            controls.extend(industry.to_numpy().T)
+        design = np.column_stack(controls)
         for factor in FACTOR_COLUMNS:
             values = cross_section[factor].replace([np.inf, -np.inf], np.nan)
             if values.notna().sum() == 0:
@@ -107,4 +131,3 @@ def neutralize_factors(panel: pd.DataFrame) -> pd.DataFrame:
             cross_section[factor] = residual / std if std > 1e-12 else 0.0
         output.append(cross_section)
     return pd.concat(output, ignore_index=True).sort_values(["date", "asset"])
-

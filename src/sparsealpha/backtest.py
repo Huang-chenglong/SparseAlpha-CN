@@ -64,6 +64,26 @@ def _portfolio_metrics(returns: pd.DataFrame, weights: pd.DataFrame) -> dict[str
     }
 
 
+def _benchmark_metrics(returns: pd.DataFrame) -> dict[str, float]:
+    values = returns["benchmark_return"].to_numpy(dtype=float)
+    n_periods = len(values)
+    annual_return = float(np.prod(1.0 + values) ** (12.0 / n_periods) - 1.0)
+    annual_volatility = float(np.std(values, ddof=1) * np.sqrt(12.0)) if n_periods > 1 else 0.0
+    equity = np.concatenate([[1.0], np.cumprod(1.0 + values)])
+    drawdown = equity / np.maximum.accumulate(equity) - 1.0
+    return {
+        "annual_return": annual_return,
+        "annual_volatility": annual_volatility,
+        "sharpe": annual_return / annual_volatility if annual_volatility > 0 else np.nan,
+        "max_drawdown": float(drawdown.min()),
+        "information_ratio": np.nan,
+        "average_turnover": np.nan,
+        "average_active_positions": np.nan,
+        "average_esg": float(returns["benchmark_esg"].mean()),
+        "average_esg_gap": 0.0,
+    }
+
+
 def run_strategy(
     strategy: str,
     predictions: pd.DataFrame,
@@ -183,10 +203,16 @@ def run_backtests(
         weights.append(result.weights)
         diagnostics.append(result.diagnostics)
         summaries.append({"strategy": strategy, **metrics})
+    summaries.insert(
+        0,
+        {
+            "strategy": "eligible_equal_weight",
+            **_benchmark_metrics(returns[0]),
+        },
+    )
     return (
         pd.concat(returns, ignore_index=True),
         pd.concat(weights, ignore_index=True),
         pd.concat(diagnostics, ignore_index=True),
         pd.DataFrame(summaries),
     )
-

@@ -14,11 +14,15 @@ data/**/*.parquet
 data/**/*.feather
 data/**/*.pkl
 data/raw/
+data/cache/
+data/real/
 !data/sample/*.csv
 
-# Generated experiment artifacts
-reports/*.csv
-reports/*.html
-reports/*.png
-reports/*.json
+# Machine-local paths to licensed data
+configs/*local*.yaml
 
+# Generated experiment artifacts
+reports/**/*.csv
+reports/**/*.html
+reports/**/*.png
+reports/**/*.json

@@ -98,6 +98,29 @@ ESG and accounting records must be aligned by their actual availability date. If
 
 Historical index membership should be applied before constructing the Parquet file. Using today's CSI 300 constituents throughout history creates survivorship bias.
 
+### Reproducible CSI 300 + Wind build
+
+The repository includes a local-only real-data adapter. It downloads monthly historical CSI 300 membership from BaoStock, downloads qfq OHLCV from AkShare's Tencent endpoint, and backward-as-of joins each Wind ESG observation from its actual rating date. Licensed Wind rows and generated market data stay under ignored paths and are never committed.
+
+```bash
+python -m pip install -e ".[dev,real-data]"
+python scripts/build_real_data.py \
+  --wind-file "D:/path/to/wind_esg_2018_2024.xlsx" \
+  --workers 8
+sparsealpha --config configs/real.example.yaml
+```
+
+The downloader caches every membership month and every asset independently under `data/cache/`, so an interrupted run resumes without redownloading completed files. A provider failure is written to `download_errors.json` and stops the build; it is not silently retried. Pass `--refresh-membership` or `--refresh-prices` only when an intentional source refresh is required.
+
+Real-data conventions and known limitations:
+
+- Membership is sampled at each calendar month-end through `query_hs300_stocks`; the response's own update date is retained for audit.
+- Wind ESG and industry values become available only on `评级日期`; no same-year backfill is allowed.
+- Prices are Tencent qfq OHLCV. Tencent's `amount` field is turnover volume in lots, so the adapter converts it to shares and approximates traded value as `volume * close` for the Amihud feature.
+- This source does not expose a trustworthy point-in-time market cap. The real configuration therefore disables size neutralization instead of inventing a size series.
+- A stock must be an index member, have a bar on the common month-end, be non-ST under the latest available Wind record, and have an available ESG score to enter that month's eligible universe.
+- The benchmark is an equal-weight eligible-universe benchmark, not the official float-cap-weighted CSI 300 index.
+
 ## Optimizer
 
 The SCAD strategy solves
@@ -117,6 +140,7 @@ SCAD is handled by local linear approximation. Each MM iteration converts the ho
 ## Experimental discipline
 
 - Hyperparameters are selected on the validation interval only.
+- A configurable validation RankIC gate marks weak models `REJECT`; rejected backtests remain diagnostic and are not presented as deployable strategies.
 - The test interval is evaluated after the model specification is fixed.
 - Signals use information available no later than the signal close.
 - Returns begin at the following open.
@@ -138,7 +162,7 @@ reports/              generated and git-ignored artifacts
 
 ## Planned real-data extensions
 
-- Qlib Alpha158 adapter and historical CSI 300 membership loader;
+- official index-weight benchmark and suspension-aware execution model;
 - point-in-time EP, BP, ROE, profitability, investment, and accrual factors;
 - expanding-window yearly retraining;
 - 20/40/60-day forecasts for receding-horizon multi-period optimization;
@@ -147,4 +171,3 @@ reports/              generated and git-ignored artifacts
 ## License and disclaimer
 
 Code is released under the MIT License. This repository is for research and education only and is not investment advice.
-

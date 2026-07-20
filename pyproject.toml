@@ -24,6 +24,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "pytest-cov>=5,<7"]
+real-data = [
+  "akshare>=1.16,<2",
+  "baostock==0.9.3",
+  "openpyxl>=3.1,<4",
+]
 
 [project.scripts]
 sparsealpha = "sparsealpha.pipeline:main"
@@ -34,4 +39,3 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-

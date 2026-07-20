@@ -43,7 +43,10 @@ def test_end_to_end_pipeline(tmp_path):
     config_path = config_dir / "test.yaml"
     config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
     summary = run_pipeline(config_path)
-    assert set(summary["strategy"]) == {"topk_equal", "scad_l1_turnover"}
+    assert set(summary["strategy"]) == {
+        "eligible_equal_weight",
+        "topk_equal",
+        "scad_l1_turnover",
+    }
     assert (root / "reports" / "report.html").exists()
     assert (root / "reports" / "summary.csv").exists()
-

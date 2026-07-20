@@ -143,4 +143,3 @@ def solve_portfolio(
 
     residual = max(abs(current.sum() - 1.0), max(0.0, -float(current.min())))
     return OptimizationResult(current, objective, iterations, status, residual)
-

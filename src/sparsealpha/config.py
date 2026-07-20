@@ -19,4 +19,3 @@ def load_config(path: str | Path) -> tuple[dict[str, Any], Path]:
 def resolve_path(project_root: Path, value: str | Path) -> Path:
     path = Path(value)
     return path if path.is_absolute() else project_root / path
-

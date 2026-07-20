@@ -42,7 +42,8 @@ def write_report(
         linewidth=1.5,
         label="equal_weight_benchmark",
     )
-    axis.set_title("Out-of-sample equity curves (synthetic demo unless external data supplied)")
+    data_label = "synthetic demo" if model_metadata.get("synthetic_data") else "external historical data"
+    axis.set_title(f"Out-of-sample equity curves ({data_label})")
     axis.set_ylabel("Growth of 1.0")
     axis.grid(alpha=0.25)
     axis.legend(fontsize=8, ncol=2)
@@ -52,17 +53,26 @@ def write_report(
 
     summary_html = summary.to_html(index=False, float_format=lambda value: f"{value:.4f}")
     metadata_html = json.dumps(model_metadata, ensure_ascii=False, indent=2)
+    data_notice = (
+        "The bundled run uses synthetic data. It is an engineering smoke test and must not be "
+        "interpreted as evidence of investment performance."
+        if model_metadata.get("synthetic_data")
+        else "This run uses external historical data. Results remain a research backtest and are not investment advice."
+    )
+    decision_notice = (
+        f"Deployment decision: <strong>{model_metadata.get('deployment_decision', 'NOT_EVALUATED')}</strong>. "
+        f"{model_metadata.get('deployment_reason', '')}"
+    )
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>SparseAlpha-CN report</title>
 <style>body{{font-family:Arial,sans-serif;max-width:1100px;margin:40px auto;line-height:1.5}}
 table{{border-collapse:collapse;width:100%}}th,td{{border:1px solid #ddd;padding:8px;text-align:right}}
 th{{background:#f4f4f4}}img{{max-width:100%}}.note{{background:#fff4d6;padding:12px}}</style></head><body>
 <h1>SparseAlpha-CN experiment report</h1>
-<p class="note"><strong>Data notice:</strong> the bundled run uses synthetic data. It is an engineering
-smoke test and must not be interpreted as evidence of investment performance.</p>
+<p class="note"><strong>Data notice:</strong> {data_notice}</p>
+<p class="note">{decision_notice}</p>
 <h2>Out-of-sample summary</h2>{summary_html}
 <h2>Equity curves</h2><img src="equity_curves.png" alt="equity curves">
 <h2>Model metadata</h2><pre>{metadata_html}</pre>
 </body></html>"""
     (output / "report.html").write_text(html, encoding="utf-8")
-
