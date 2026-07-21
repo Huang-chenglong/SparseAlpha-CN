@@ -1,0 +1,37 @@
+experiment_id: low-skew-long-only-bucket-b-confirmation-v1
+frozen_before_bucket_b_construction: true
+candidate: low_skew_60
+formula: negative rolling 60-trading-day skewness of qfq close-to-close returns
+
+portfolio:
+  type: long_only_equal_weight
+  universe_size: 500
+  holdings: 100
+  initial_selection: highest factor values
+  retention_rule: keep an existing holding while its factor percentile is at least 0.60
+  fill_rule: fill vacancies from highest-ranked non-holdings
+  benchmark: equal-weight eligible 500-stock universe
+  cost_bps_one_way: 20
+
+design_disclosure:
+  motivation: bucket A showed stable positive IC but raw long-short spread was smaller than turnover cost
+  frozen_change: portfolio implementation only; factor formula and direction unchanged
+  bucket_a_is_not_reused: true
+
+holdout_universe:
+  exclusions: same-month CSI 300 and CSI 500 constituents
+  stable_partition: sha256(asset) first 8 bytes modulo 2 equals 1
+  monthly_selection: top 500 by trailing-60-day mean TongdaXin actual amount
+  start: "2020-01-01"
+  end: "2026-05-31"
+  asset_overlap_with_bucket_a: impossible by stable hash construction
+  one_shot_only: true
+
+gate:
+  minimum_months: 70
+  mean_rank_ic_min: 0.015
+  hac_p_one_sided_max: 0.05
+  positive_ic_years_min: 5
+  require_2025_and_2026_positive_ic: true
+  mean_net_active_return_min: 0.0
+  net_information_ratio_min: 0.50

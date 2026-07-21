@@ -110,13 +110,28 @@ python scripts/build_real_data.py \
 sparsealpha --config configs/real.example.yaml
 ```
 
+If a local TongdaXin installation contains complete standard `.day` files, enrich the panel
+with actual trading volume and amount while retaining Tencent qfq OHLC prices:
+
+```bash
+python scripts/enrich_tdx_data.py \
+  --tdx-root "D:/path/to/tongdaxin/vipdoc"
+sparsealpha --config configs/real.tdx.example.yaml
+```
+
+The enrichment labels every row as `tdx_actual` or `tencent_estimate`. The Amihud feature
+uses only actual TongdaXin amounts when these labels are present; unavailable securities are
+cross-sectionally median-filled during the existing monthly factor preprocessing instead of
+mixing estimated and actual turnover measurements.
+
 The downloader caches every membership month and every asset independently under `data/cache/`, so an interrupted run resumes without redownloading completed files. A provider failure is written to `download_errors.json` and stops the build; it is not silently retried. Pass `--refresh-membership` or `--refresh-prices` only when an intentional source refresh is required.
 
 Real-data conventions and known limitations:
 
 - Membership is sampled at each calendar month-end through `query_hs300_stocks`; the response's own update date is retained for audit.
 - Wind ESG and industry values become available only on `评级日期`; no same-year backfill is allowed.
-- Prices are Tencent qfq OHLCV. Tencent's `amount` field is turnover volume in lots, so the adapter converts it to shares and approximates traded value as `volume * close` for the Amihud feature.
+- Base prices are Tencent qfq OHLCV. Without optional TongdaXin enrichment, the adapter approximates traded value as `volume * close` for the Amihud feature.
+- The optional TongdaXin adapter preserves qfq OHLC, replaces volume and amount only on exact date/security matches, and explicitly records fallback rows rather than silently mixing sources.
 - This source does not expose a trustworthy point-in-time market cap. The real configuration therefore disables size neutralization instead of inventing a size series.
 - A stock must be an index member, have a bar on the common month-end, be non-ST under the latest available Wind record, and have an available ESG score to enter that month's eligible universe.
 - The benchmark is an equal-weight eligible-universe benchmark, not the official float-cap-weighted CSI 300 index.
@@ -149,6 +164,53 @@ SCAD is handled by local linear approximation. Each MM iteration converts the ho
 - A negative empirical result is reported rather than hidden.
 
 The tests include a future-data mutation check: changing prices after a cutoff must not alter factors computed before that cutoff.
+
+The verified local TongdaXin turnover enrichment and its negative model comparison are documented
+in [`docs/tdx_enrichment_experiment.md`](docs/tdx_enrichment_experiment.md).
+
+## Reproducible factor mining
+
+The expanded price/turnover search is preregistered in
+[`configs/factor_mining.yaml`](configs/factor_mining.yaml) and documented in
+[`docs/factor_mining_protocol.md`](docs/factor_mining_protocol.md). Run the complete
+41-candidate screen with:
+
+```bash
+python scripts/mine_factors.py \
+  --data data/real/csi300_wind_tdx_2020_2024.parquet \
+  --output reports/factor_mining
+```
+
+The command writes every candidate result, annual IC, monthly IC, net long-short
+return and the input-data SHA-256. It does not silently retain only the winner.
+
+### Research-validated local-TDX factor
+
+The completed search found `low_turnover_20`, defined as the negative log of trailing
+20-day mean share turnover. Turnover uses local TongdaXin daily volume divided by
+point-in-time free-float shares decoded from local `gbbq` category 5/9 events.
+
+The factor replicated on two asset-disjoint ex-index universes:
+
+| Universe | Mean RankIC | Net active/month after 20 bp one-way cost | Net IR |
+|---|---:|---:|---:|
+| Hash bucket A, 2020–2024 | 0.1117 | +0.567% | 0.629 |
+| Hash bucket B, 2020–May 2026 | 0.1022 | +0.197% | 0.252 |
+
+This is labelled **research validated, deployment rejected**. Bucket B missed the frozen
+deployment gate because early-2026 IC reversed sign and net IR was below 0.30. The full
+search trail, failed candidates, statistical controls, data audits, and reproduction
+commands are in
+[`docs/factor_mining_experiment.md`](docs/factor_mining_experiment.md). The point-in-time
+structural protocol is in
+[`docs/structural_factor_protocol.md`](docs/structural_factor_protocol.md).
+
+A concise, accurate resume bullet is:
+
+> Built a point-in-time A-share turnover factor from TongdaXin daily bars and historical
+> share-capital events; reproduced 0.10–0.11 monthly cross-sectional RankIC on two
+> asset-disjoint 500-stock universes and +20–57 bp/month net active return after 20 bp
+> one-way costs, while detecting a 2026 regime reversal and blocking deployment.
 
 ## Repository layout
 

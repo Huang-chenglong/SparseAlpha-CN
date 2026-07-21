@@ -1,0 +1,31 @@
+experiment_id: low-vol-60-csi500-confirmation-v1
+frozen_before_csi500_download: true
+candidate: low_vol_60
+formula: negative rolling 60-trading-day standard deviation of qfq close-to-close returns
+signal_time: constituent month-end close
+return_window: next open through open after 20 trading days
+neutralization: cross-sectional winsorization and standardization; no industry or size neutralization
+
+selection_disclosure:
+  source_screen: CSI 300 factor-screen-v1
+  candidates_examined: 41
+  research_gate_passes: 0
+  reason_selected_for_cross_universe_confirmation: highest full-period mean IC among single factors and positive in four of five CSI 300 research years
+  csi300_full_mean_rank_ic: 0.044426
+  csi300_positive_years: 4
+  known_weakness: negative CSI 300 IC in 2020 and no discovery-period FDR significance
+  interpretation: exploratory candidate requiring independent cross-universe confirmation
+
+holdout:
+  universe: monthly point-in-time CSI 500 constituents
+  start: "2020-01-01"
+  end: "2026-05-31"
+  one_shot_only: true
+  minimum_months: 70
+  mean_rank_ic_min: 0.015
+  hac_p_one_sided_max: 0.05
+  positive_calendar_years_min: 5
+  require_2025_and_2026_positive: true
+  cost_bps_one_way: 20
+  mean_net_long_short_return_min: 0.0
+  contamination_check: no same-month security may overlap the CSI 300 research universe

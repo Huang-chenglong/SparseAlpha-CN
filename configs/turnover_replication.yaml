@@ -1,0 +1,42 @@
+experiment_id: low-turnover-cross-universe-replication-v1
+frozen_before_structural_panels_built: true
+candidate_family:
+  candidates: [low_turnover_20, low_turnover_60]
+  reason: both passed every CSI500 research gate before its selected share-growth factor failed
+  no_other_structural_candidate_may_enter: true
+
+data_disclosure:
+  bucket_a: stable sha256 modulo 2 equals 0
+  bucket_b: stable sha256 modulo 2 equals 1
+  each_month: top 500 trailing-60-day TDX-amount stocks after same-month CSI300/CSI500 exclusion
+  disjoint_assets: true
+  previously_seen_on_these_universes: low_skew_60 only
+  low_turnover_outcomes_previously_seen: false
+
+bucket_a_replication_gate:
+  period: ["2020-01-01", "2024-12-31"]
+  minimum_months: 58
+  mean_rank_ic_min: 0.030
+  hac_p_one_sided_bonferroni_max: 0.025
+  positive_ic_years_min: 4
+  require_2023_and_2024_positive_ic: true
+  mean_net_active_return_min: 0.0
+  net_information_ratio_min: 0.40
+  selection: highest net information ratio, then mean IC, then name
+
+bucket_b_final_gate:
+  period: ["2020-01-01", "2026-05-31"]
+  minimum_months: 75
+  mean_rank_ic_min: 0.020
+  hac_p_one_sided_max: 0.05
+  positive_ic_years_min: 6
+  require_2025_and_2026_positive_ic: true
+  mean_net_active_return_min: 0.0
+  net_information_ratio_min: 0.30
+  one_shot_selected_candidate_only: true
+
+portfolio:
+  holdings: 100
+  retention_percentile: 0.60
+  benchmark: equal-weight eligible 500-stock universe
+  cost_bps_one_way: 20

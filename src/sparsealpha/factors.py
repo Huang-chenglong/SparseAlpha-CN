@@ -40,7 +40,10 @@ def compute_daily_factors(prices: pd.DataFrame) -> pd.DataFrame:
     rolling_peak = rolling_peak.reset_index(level=0, drop=True)
     frame["drawdown_60"] = frame["close"] / rolling_peak - 1.0
 
-    frame["illiquidity"] = frame["ret_1"].abs() / frame["amount"].clip(lower=1.0)
+    usable_amount = frame["amount"]
+    if "amount_source" in frame:
+        usable_amount = usable_amount.where(frame["amount_source"].eq("tdx_actual"))
+    frame["illiquidity"] = frame["ret_1"].abs() / usable_amount.clip(lower=1.0)
     frame["amihud_20"] = _rolling(frame.groupby("asset")["illiquidity"], 20, "mean")
     volume_5 = _rolling(frame.groupby("asset")["volume"], 5, "mean")
     volume_20 = _rolling(frame.groupby("asset")["volume"], 20, "mean")
