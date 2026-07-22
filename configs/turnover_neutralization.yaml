@@ -1,0 +1,75 @@
+experiment_id: low-turnover-neutralization-robustness-v1
+frozen_at: "2026-07-22"
+status: post-hoc attribution and implementation robustness test
+candidate: low_turnover_20
+
+data:
+  universes:
+    bucket_a: ["2020-01-01", "2024-12-31"]
+    bucket_b: ["2020-01-01", "2026-05-31"]
+  industry_source: https://www.swsresearch.com/swindex/pdf/SwClass2021/StockClassifyUse_stock.xls
+  industry_effective_date: 计入日期
+  industry_level: first two digits of Shenwan industry code
+  alignment: backward as-of, exact effective-date matches allowed
+  common_sample: factor, point-in-time float market cap, and industry must all be present
+  outcome_used_for_sample_selection: false
+  minimum_mean_common_sample_coverage: 0.95
+  return_source: Tencent hfq open
+  return_calendar: shared A-share market trading calendar
+  return_window: next market open to 21st subsequent market open
+  maximum_entry_or_exit_delay_sessions: 5
+  unfilled_entry_after_limit: cancel order and hold cash at zero return
+  unfilled_exit_after_limit: mark at last available hfq close in the execution window
+  cost_policy: charge intended target turnover, including unfilled orders, as a conservative bound
+
+scores:
+  raw_score: 3-MAD winsorized and cross-sectionally standardized low_turnover_20
+  size_neutral_score:
+    controls: [z_log_float_market_cap, centered_squared_z_log_float_market_cap]
+    regression: monthly equal-weight OLS residual
+  size_industry_neutral_score:
+    controls: [z_log_float_market_cap, centered_squared_z_log_float_market_cap, Shenwan_L1_dummies]
+    regression: monthly equal-weight OLS residual
+
+statistical_attribution_gate:
+  primary_score: size_industry_neutral_score
+  secondary_score: size_neutral_score
+  hypotheses_per_universe: 2
+  one_sided_hac_p_bonferroni_max: 0.05
+  mean_rank_ic_min: 0.02
+  bucket_a_minimum_months: 58
+  bucket_b_minimum_months: 75
+  bucket_a_positive_ic_years_min: 4
+  bucket_b_positive_ic_years_min: 5
+  require_complete_selected_return_coverage: true
+
+portfolio_comparison:
+  target: buffered equal-weight top 100
+  retention_percentile: 0.60
+  benchmark: equal-weight common-sample universe
+  cost_bps_one_way: 20
+
+exposure_constrained_implementation:
+  method: least-squares projection of buffered top-100 target over all common-sample assets
+  long_only: true
+  fully_invested: true
+  maximum_stock_weight: 0.02
+  absolute_size_active_exposure_max: 0.05
+  absolute_industry_active_weight_max: 0.02
+  economic_gate:
+    mean_net_active_return_min: 0.0
+    net_information_ratio_min: 0.30
+
+disclosure:
+  original_raw_factor_results_seen: true
+  neutralized_results_seen_before_freeze: false
+  industry_history_is_current_official_reconstruction_not_vintage_archive: true
+  no_factor_or_neutralization_control_changes_after_results: true
+  protocol_amendment_before_hfq_results:
+    reason: Tencent qfq contained negative 2020 opens for 600096 and 000933
+    invalidated_result: first qfq-label neutralization run
+    unchanged: factor, universes, controls, portfolio constraints, costs, statistical gates
+  execution_amendment_after_missingness_audit:
+    reason: genuine multi-session suspensions remained after replacing invalid qfq prices
+    rule: unfilled entry becomes cash; unfilled exit uses stale close; no row is deleted
+    economic_gate_fix: require the preregistered minimum number of valid net-return months

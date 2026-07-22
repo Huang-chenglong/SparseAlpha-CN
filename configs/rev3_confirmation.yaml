@@ -1,0 +1,28 @@
+experiment_id: rev3-confirmation-v1
+frozen_before_holdout_download: true
+candidate: rev_3
+formula: -(close_t / close_t_minus_3 - 1)
+signal_time: constituent month-end close
+return_window: next open through open after 20 trading days
+neutralization: last-known Wind industry, UNKNOWN for unseen assets
+
+selection_disclosure:
+  source_screen: factor-screen-v1
+  candidates_examined: 41
+  research_gate_passes: 0
+  reason_selected_for_confirmation: only candidate with positive mean RankIC in every year from 2020 through 2024 and nearly identical discovery/internal-validation IC
+  research_discovery_mean_rank_ic: 0.029971
+  research_internal_validation_mean_rank_ic: 0.029678
+  research_bh_fdr: 0.194171
+  interpretation: exploratory candidate requiring independent confirmation, not an already validated factor
+
+holdout:
+  start: "2025-01-01"
+  end: "2026-05-31"
+  one_shot_only: true
+  minimum_months: 12
+  mean_rank_ic_min: 0.010
+  hac_p_one_sided_max: 0.10
+  require_2025_and_2026_positive: true
+  cost_bps_one_way: 20
+  mean_net_long_short_return_min: 0.0

@@ -1,0 +1,30 @@
+experiment_id: factor-screen-v1
+frozen_before_execution: true
+candidate_count: 41
+
+data:
+  path: data/real/csi300_wind_tdx_2020_2024.parquet
+  membership: monthly point-in-time CSI 300
+  prices: Tencent qfq OHLC
+  turnover: TongdaXin actual amount and volume where exact date/asset matched
+
+periods:
+  discovery: ["2020-01-01", "2022-12-31"]
+  internal_validation: ["2023-01-01", "2024-12-31"]
+  untouched_confirmation: ["2025-01-01", "2026-07-20"]
+
+gate:
+  discovery_mean_rank_ic_min: 0.015
+  discovery_bh_fdr_max: 0.10
+  internal_validation_mean_rank_ic_min: 0.010
+  positive_calendar_years_min: 4
+  require_2023_and_2024_positive: true
+  cost_bps_one_way: 20
+  internal_validation_net_long_short_mean_min: 0.0
+
+confirmation_gate:
+  mean_rank_ic_min: 0.010
+  require_2025_and_2026_positive: true
+  net_long_short_mean_min: 0.0
+  minimum_months: 12
+  one_shot_only: true

@@ -1,0 +1,30 @@
+experiment_id: rev3-csi500-sequential-confirmation-v1
+frozen_before_rev3_csi500_evaluation: true
+candidate: rev_3
+formula: -(close_t / close_t_minus_3 - 1)
+signal_time: constituent month-end close
+return_window: next open through open after 20 trading days
+neutralization: cross-sectional winsorization and standardization; no industry or size neutralization
+
+selection_disclosure:
+  source_screen: CSI 300 factor-screen-v1
+  research_reason: only candidate with positive mean RankIC in all five CSI 300 research years
+  csi300_discovery_mean_rank_ic: 0.029971
+  csi300_internal_validation_mean_rank_ic: 0.029678
+  prior_confirmation: failed on CSI 300 during 2025-2026
+  csi500_data_status: partially exposed by the preceding low_vol_60 aggregate test
+  interpretation: sequential cross-universe test, not a pristine one-shot holdout
+
+gate:
+  universe: monthly point-in-time CSI 500 constituents
+  start: "2020-01-01"
+  end: "2026-05-31"
+  sequential_test_number: 2
+  final_test_on_this_dataset: true
+  minimum_months: 70
+  mean_rank_ic_min: 0.015
+  bonferroni_hac_p_one_sided_max: 0.025
+  positive_calendar_years_min: 5
+  require_2025_and_2026_positive: true
+  cost_bps_one_way: 20
+  mean_net_long_short_return_min: 0.0

@@ -1,0 +1,32 @@
+experiment_id: low-skew-60-liquid-bucket-a-confirmation-v1
+frozen_before_bucket_a_construction: true
+candidate: low_skew_60
+formula: negative rolling 60-trading-day skewness of qfq close-to-close returns
+signal_time: selected universe month-end close
+return_window: next open through open after 20 trading days
+
+selection_disclosure:
+  source_screen: CSI 300 factor-screen-v1
+  candidates_examined: 41
+  reason_selected: positive mean RankIC in every CSI 300 research year and positive validation net spread
+  csi300_discovery_mean_rank_ic: 0.015589
+  csi300_internal_validation_mean_rank_ic: 0.038451
+  csi300_bh_fdr: 0.194171
+  interpretation: exploratory candidate requiring independent confirmation
+
+holdout_universe:
+  exclusions: same-month CSI 300 and CSI 500 constituents
+  stable_partition: sha256(asset) first 8 bytes modulo 2 equals 0
+  monthly_selection: top 500 by trailing-60-day mean TongdaXin actual amount
+  start: "2020-01-01"
+  end: "2026-05-31"
+  one_shot_only: true
+
+gate:
+  minimum_months: 70
+  mean_rank_ic_min: 0.015
+  hac_p_one_sided_max: 0.05
+  positive_calendar_years_min: 5
+  require_2025_and_2026_positive: true
+  cost_bps_one_way: 20
+  mean_net_long_short_return_min: 0.0

@@ -1,0 +1,57 @@
+experiment_id: structural-factor-mining-v1
+frozen_before_data_download: true
+universe: point-in-time CSI 500 constituents
+data:
+  prices: Tencent qfq OHLC
+  turnover_value: local TongdaXin actual amount
+  structure: local TongdaXin gbbq category 5/9 effective share-capital events
+  float_shares: post-event free float in ten-thousand shares multiplied by 10000
+  inferred_float_market_cap: TongdaXin unadjusted close multiplied by float shares
+  turnover: TongdaXin daily volume divided by float shares
+provider_amendment_before_factor_evaluation:
+  original_provider: Eastmoney historical turnover
+  reason: provider closed 979 of 995 connections after 16 cached assets
+  replacement: local TongdaXin gbbq plus local daily bars
+  formulas_and_gates_changed: false
+
+candidate_library:
+  - small_float_cap_1
+  - small_float_cap_20
+  - low_turnover_20
+  - low_turnover_60
+  - low_turnover_vol_60
+  - turnover_cooling_20_120
+  - low_float_share_growth_120
+  - small_illiquid_composite
+
+research_periods:
+  discovery: ["2020-01-01", "2022-12-31"]
+  internal_validation: ["2023-01-01", "2024-12-31"]
+  untouched_holdout: ["2025-01-01", "2026-05-31"]
+
+portfolio:
+  type: buffered_long_only_equal_weight
+  holdings: 100
+  retention_percentile: 0.60
+  benchmark: equal-weight eligible CSI 500 universe
+  cost_bps_one_way: 20
+
+research_gate:
+  discovery_mean_rank_ic_min: 0.015
+  discovery_bh_fdr_max: 0.10
+  validation_mean_rank_ic_min: 0.010
+  positive_years_2020_2024_min: 4
+  require_2023_and_2024_positive_ic: true
+  validation_mean_net_active_return_min: 0.0
+  validation_net_information_ratio_min: 0.30
+  tie_break: highest validation net information ratio, then validation mean IC, then name
+
+holdout_gate:
+  minimum_months: 17
+  mean_rank_ic_min: 0.010
+  require_2025_and_2026_positive_ic: true
+  mean_net_active_return_min: 0.0
+  net_information_ratio_min: 0.0
+  combined_2020_2026_hac_p_one_sided_max: 0.05
+  combined_positive_ic_years_min: 6
+  one_shot_only: true

@@ -1,0 +1,33 @@
+experiment_id: turnover-reversal-composite-stress-v1
+adaptive_hypothesis: true
+frozen_before_composite_outcome_computed: true
+formation_reason:
+  low_turnover_20: strong replicated IC and net alpha, but negative in first five months of 2026
+  rev_3: previously negative in 2025 and positive in first five months of 2026
+  diversification_hypothesis: equal weighting may reduce regime-specific sign reversals
+
+factor:
+  component_1: cross-sectional MAD-winsorized z-score of negative log 20-day mean turnover
+  component_2: cross-sectional MAD-winsorized z-score of negative 3-day qfq close return
+  weights: [0.50, 0.50]
+  alternative_weights_forbidden: true
+
+universe:
+  name: point-in-time CSI 300
+  period: ["2025-01-01", "2026-05-31"]
+  disclosure: rev_3 component outcome was previously seen; turnover and composite outcomes were not
+
+portfolio:
+  holdings: 60
+  retention_percentile: 0.60
+  benchmark: equal-weight eligible CSI 300
+  cost_bps_one_way: 20
+
+stress_gate:
+  minimum_months: 17
+  mean_rank_ic_min: 0.015
+  hac_p_one_sided_max: 0.10
+  require_2025_and_2026_positive_ic: true
+  mean_net_active_return_min: 0.0
+  net_information_ratio_min: 0.30
+  one_shot_only: true
