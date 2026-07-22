@@ -81,3 +81,20 @@ is computed. No alternative horizon or weight is tried. Because the `rev_3` comp
 CSI 300 outcome was previously seen, this is an explicitly adaptive stress test rather
 than a pristine confirmatory test. The turnover component and combined portfolio outcome
 remain unobserved on that panel before the one-shot run.
+
+## Post-hoc size and industry attribution amendment
+
+After `low_turnover_20` was research-validated, a separate robustness protocol was
+frozen in `configs/turnover_neutralization.yaml`. This is not retroactively described as
+part of the original preregistration. It compares the raw score with equal-weight OLS
+residuals against linear and squared log point-in-time float market cap, then adds
+effective-date Shenwan level-1 fixed effects. Every variant uses the same complete
+formation sample and the two neutral hypotheses receive a Bonferroni correction.
+
+The economic implementation projects the buffered Top-100 target over all eligible
+assets with long-only full investment, a 2% maximum stock weight, 0.05 maximum absolute
+size exposure, and 2 percentage-point maximum active weight in each industry. A data
+integrity amendment replaces invalid Tencent qfq return labels with hfq open-to-open
+returns on a shared market calendar. Five-session unfilled entries stay in cash;
+unfilled exits use the last available hfq close. All amendments and results are recorded
+in `docs/turnover_neutralization_experiment.md`.

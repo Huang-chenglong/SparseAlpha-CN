@@ -2,7 +2,11 @@ import json
 
 import pandas as pd
 
-from sparsealpha.real_data import _fetch_tencent_qfq, build_price_membership_panel
+from sparsealpha.real_data import (
+    _fetch_tencent_hfq,
+    _fetch_tencent_qfq,
+    build_price_membership_panel,
+)
 
 
 def test_tencent_pagination_walks_back_without_duplicate_dates(monkeypatch):
@@ -40,6 +44,19 @@ def test_tencent_pagination_walks_back_without_duplicate_dates(monkeypatch):
     assert result["date"].dt.strftime("%Y-%m-%d").tolist() == [
         "2025-01-01", "2025-01-02", "2025-01-03", "2025-01-04", "2025-01-05"
     ]
+
+
+def test_tencent_hfq_reads_the_hfq_payload(monkeypatch):
+    class Response:
+        text = 'hfq={"data":{"sz000001":{"hfqday":[["2025-01-02","10","11","12","9","100"]]}}}'
+
+        @staticmethod
+        def raise_for_status():
+            return None
+
+    monkeypatch.setattr("requests.get", lambda *_args, **_kwargs: Response())
+    result = _fetch_tencent_hfq("sz000001", "2025-01-02", "2025-01-02")
+    assert result[["open", "close", "high", "low"]].iloc[0].tolist() == ["10", "11", "12", "9"]
 
 
 def test_price_membership_panel_keeps_unknown_new_assets(tmp_path):

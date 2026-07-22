@@ -190,27 +190,37 @@ The completed search found `low_turnover_20`, defined as the negative log of tra
 20-day mean share turnover. Turnover uses local TongdaXin daily volume divided by
 point-in-time free-float shares decoded from local `gbbq` category 5/9 events.
 
-The factor replicated on two asset-disjoint ex-index universes:
+The follow-up attribution test uses point-in-time float market cap and effective-date
+Shenwan level-1 history. It residualizes the factor against linear and squared log float
+market cap plus industry fixed effects, then projects the portfolio onto explicit size
+and industry constraints. Returns use Tencent hfq opens on a shared market calendar,
+with disclosed rules for suspensions.
 
-| Universe | Mean RankIC | Net active/month after 20 bp one-way cost | Net IR |
-|---|---:|---:|---:|
-| Hash bucket A, 2020–2024 | 0.1117 | +0.567% | 0.629 |
-| Hash bucket B, 2020–May 2026 | 0.1022 | +0.197% | 0.252 |
+| Universe | Raw RankIC | Size + industry neutral RankIC | Constrained net active/month | Constrained net IR |
+|---|---:|---:|---:|---:|
+| Hash bucket A, 2020–2024 | 0.1155 | 0.1160 | +0.491% | 0.864 |
+| Hash bucket B, 2020–May 2026 | 0.1050 | 0.1030 | +0.076% | 0.136 |
 
-This is labelled **research validated, deployment rejected**. Bucket B missed the frozen
-deployment gate because early-2026 IC reversed sign and net IR was below 0.30. The full
+The raw score was positively exposed to large caps (mean Pearson size correlation 0.62
+and 0.57), not small caps. Full neutralization reduced linear size and industry-mean
+exposure to numerical zero while preserving 0.10–0.12 RankIC. This is labelled
+**independent factor evidence passed, deployment rejected**. Bucket B missed the frozen
+constrained economic gate because early-2026 IC reversed sign and net IR was below 0.30.
+The full
 search trail, failed candidates, statistical controls, data audits, and reproduction
 commands are in
 [`docs/factor_mining_experiment.md`](docs/factor_mining_experiment.md). The point-in-time
 structural protocol is in
-[`docs/structural_factor_protocol.md`](docs/structural_factor_protocol.md).
+[`docs/structural_factor_protocol.md`](docs/structural_factor_protocol.md), and the
+complete neutralization record is in
+[`docs/turnover_neutralization_experiment.md`](docs/turnover_neutralization_experiment.md).
 
 A concise, accurate resume bullet is:
 
-> Built a point-in-time A-share turnover factor from TongdaXin daily bars and historical
-> share-capital events; reproduced 0.10–0.11 monthly cross-sectional RankIC on two
-> asset-disjoint 500-stock universes and +20–57 bp/month net active return after 20 bp
-> one-way costs, while detecting a 2026 regime reversal and blocking deployment.
+> Built a point-in-time A-share turnover factor from TongdaXin bars, historical share
+> capital, and effective-date Shenwan industries; reproduced 0.10–0.12 monthly RankIC
+> after nonlinear size and industry neutralization on two asset-disjoint universes,
+> enforced portfolio exposure limits, and rejected deployment after a 2026 reversal.
 
 ## Repository layout
 
@@ -224,7 +234,8 @@ reports/              generated and git-ignored artifacts
 
 ## Planned real-data extensions
 
-- official index-weight benchmark and suspension-aware execution model;
+- official index-weight benchmark and limit-up/down plus market-impact execution model;
+- a separate point-in-time historical ST-status feed;
 - point-in-time EP, BP, ROE, profitability, investment, and accrual factors;
 - expanding-window yearly retraining;
 - 20/40/60-day forecasts for receding-horizon multi-period optimization;

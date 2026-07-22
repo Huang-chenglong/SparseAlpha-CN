@@ -161,14 +161,15 @@ def _normalize_tencent_prices(raw: pd.DataFrame, asset: str) -> pd.DataFrame:
     return frame[PRICE_COLUMNS].sort_values("date").drop_duplicates("date", keep="last")
 
 
-def _fetch_tencent_qfq(
+def _fetch_tencent_adjusted(
     symbol: str,
     start: str,
     end: str,
     *,
+    adjustment: str,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
-    """Fetch Tencent qfq prices backwards in 640-row pages.
+    """Fetch Tencent adjusted prices backwards in 640-row pages.
 
     AkShare's public wrapper queries one page per calendar year. Tencent caps each
     response at 640 trading days, so walking backwards from the requested end date
@@ -176,15 +177,17 @@ def _fetch_tencent_qfq(
     """
     import requests
 
+    if adjustment not in {"qfq", "hfq"}:
+        raise ValueError("adjustment must be 'qfq' or 'hfq'")
     start_date = pd.Timestamp(start).normalize()
     cursor = pd.Timestamp(end).normalize()
     pages: list[pd.DataFrame] = []
     while cursor >= start_date:
         params = {
-            "_var": f"kline_dayqfq{cursor.year}",
+            "_var": f"kline_day{adjustment}{cursor.year}",
             "param": (
                 f"{symbol},day,{start_date.date().isoformat()},"
-                f"{cursor.date().isoformat()},640,qfq"
+                f"{cursor.date().isoformat()},640,{adjustment}"
             ),
             "r": "0.8205512681390605",
         }
@@ -199,7 +202,7 @@ def _fetch_tencent_qfq(
             raise RuntimeError(f"Tencent returned malformed JSONP for {symbol}")
         payload = json.loads(response.text[separator + 1 :])
         data = payload.get("data", {}).get(symbol, {})
-        rows = data.get("qfqday") or data.get("day") or []
+        rows = data.get(f"{adjustment}day") or data.get("day") or []
         if not rows:
             break
         page = pd.DataFrame(rows).iloc[:, :6]
@@ -222,12 +225,37 @@ def _fetch_tencent_qfq(
     return result[result["date"].between(start_date, pd.Timestamp(end))].sort_values("date")
 
 
+def _fetch_tencent_qfq(
+    symbol: str,
+    start: str,
+    end: str,
+    *,
+    timeout: float = 30.0,
+) -> pd.DataFrame:
+    return _fetch_tencent_adjusted(
+        symbol, start, end, adjustment="qfq", timeout=timeout
+    )
+
+
+def _fetch_tencent_hfq(
+    symbol: str,
+    start: str,
+    end: str,
+    *,
+    timeout: float = 30.0,
+) -> pd.DataFrame:
+    return _fetch_tencent_adjusted(
+        symbol, start, end, adjustment="hfq", timeout=timeout
+    )
+
+
 def _download_one_tencent(
     asset: str,
     start: str,
     end: str,
     cache_directory: Path,
     refresh: bool,
+    adjustment: str = "qfq",
 ) -> tuple[str, int, str]:
     cache_path = cache_directory / f"{asset}.csv"
     if cache_path.exists() and not refresh:
@@ -235,7 +263,9 @@ def _download_one_tencent(
         if not cached.empty and set(PRICE_COLUMNS).issubset(cached.columns):
             return asset, len(cached), "cached"
 
-    raw = _fetch_tencent_qfq(_market_symbol(asset), start, end)
+    raw = _fetch_tencent_adjusted(
+        _market_symbol(asset), start, end, adjustment=adjustment
+    )
     frame = _normalize_tencent_prices(raw, asset)
     if frame.empty:
         raise RuntimeError(f"AkShare Tencent returned no rows for {asset}")
@@ -251,16 +281,27 @@ def download_tencent_prices(
     *,
     workers: int = 8,
     refresh: bool = False,
+    adjustment: str = "qfq",
     progress: Callable[[str], None] = print,
 ) -> dict[str, str]:
-    """Download qfq OHLCV with per-asset cache; failed assets are never silently retried."""
+    """Download adjusted OHLCV; failed assets are never silently retried."""
+    if adjustment not in {"qfq", "hfq"}:
+        raise ValueError("adjustment must be 'qfq' or 'hfq'")
     directory = Path(cache_directory)
     directory.mkdir(parents=True, exist_ok=True)
     status: dict[str, str] = {}
     errors: dict[str, str] = {}
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {
-            executor.submit(_download_one_tencent, asset, start, end, directory, refresh): asset
+            executor.submit(
+                _download_one_tencent,
+                asset,
+                start,
+                end,
+                directory,
+                refresh,
+                adjustment,
+            ): asset
             for asset in sorted(set(assets))
         }
         for number, future in enumerate(as_completed(futures), start=1):

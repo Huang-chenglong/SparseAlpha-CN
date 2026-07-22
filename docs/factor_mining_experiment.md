@@ -2,6 +2,10 @@
 
 Status: **RESEARCH-VALIDATED FACTOR / DEPLOYMENT REJECTED**
 
+Follow-up status: **SIZE/INDUSTRY-INDEPENDENT EVIDENCE PASSED / CONSTRAINED DEPLOYMENT
+REJECTED**. The complete post-hoc attribution record is in
+[`turnover_neutralization_experiment.md`](turnover_neutralization_experiment.md).
+
 The project found one repeatable factor, `low_turnover_20`, without hiding the failed
 paths that preceded it. Raw market data, licensed data, and generated reports remain
 local and ignored by Git. Committed code contains the formulas, frozen gates, tests,
@@ -22,6 +26,12 @@ ten-thousand shares. Prices used for returns are Tencent qfq; TDX unadjusted pri
 used only for structural-data audits. The signal is formed monthly and predicts the
 next-open to 21st-next-open excess return.
 
+That return description applies to the original mining and replication runs. A later
+audit found negative qfq opens for two live securities. The formal neutralization
+robustness run therefore uses Tencent hfq opens on a shared market calendar, preserves
+the qfq run as an invalid diagnostic, and documents suspension execution rules. It does
+not rewrite the historical search trail.
+
 The economic implementation holds the top 100 of a 500-stock universe equally. An
 existing holding is retained while its factor percentile is at least 0.60. Performance
 is measured relative to the contemporaneous eligible equal-weight universe and charges
@@ -41,6 +51,12 @@ the top 500 stocks by trailing-60-day actual TDX amount after excluding same-mon
 300 and CSI 500 constituents. Both buckets had 100% structural-data coverage. Bucket B
 failed the frozen deployment gate because early-2026 IC was negative and net IR was
 below 0.30, even though full-period IC and cost-adjusted alpha remained positive.
+
+In the follow-up common-sample test, fully neutralized RankIC was 0.1160 in bucket A and
+0.1030 in bucket B. Linear size and industry-mean exposures were reduced to numerical
+zero. Exposure-constrained net active return was +0.491%/month with IR 0.864 in A and
++0.076%/month with IR 0.136 in B after 20 bp one-way costs. This rules out a simple
+size/industry explanation for the factor IC but does not overturn the deployment reject.
 
 The honest conclusion is therefore narrower than “tradable alpha”: low turnover is a
 strong, repeatable cross-sectional signal in these samples, but a standalone long-only
@@ -80,7 +96,7 @@ implementation is exposed to regime reversal and is not approved for deployment.
 
 ## Verification status
 
-- Full offline suite: **18 tests passed**.
+- Full offline suite after the neutralization extension: **27 tests passed**.
 - A-bucket selection and B-bucket confirmation were rerun into separate directories.
 - All seven compared candidate summaries, monthly outputs, yearly outputs, and JSON
   decision files had identical SHA-256 hashes across the two runs.
